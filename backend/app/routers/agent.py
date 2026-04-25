@@ -50,3 +50,43 @@ async def chain_call(request: ChainRequest, db: Session = Depends(get_db)):
         return {"response": response}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+class SaveConversationRequest(BaseModel):
+    title: str
+    messages: list[dict]
+
+
+@router.post("/agent/history")
+def save_history(request: SaveConversationRequest, db: Session = Depends(get_db)):
+    from app.services.history_manager import HistoryManager
+    manager = HistoryManager(db)
+    return manager.save_conversation(title=request.title, messages=request.messages)
+
+
+@router.get("/agent/history")
+def list_history(limit: int = 50, db: Session = Depends(get_db)):
+    from app.services.history_manager import HistoryManager
+    manager = HistoryManager(db)
+    return manager.list_conversations(limit=limit)
+
+
+@router.get("/agent/history/{conversation_id}")
+def get_history(conversation_id: str, db: Session = Depends(get_db)):
+    from app.services.history_manager import HistoryManager
+    manager = HistoryManager(db)
+    conversation = manager.get_conversation(conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return conversation
+
+
+@router.delete("/agent/history/{conversation_id}")
+def delete_history(conversation_id: str, db: Session = Depends(get_db)):
+    from app.services.history_manager import HistoryManager
+    manager = HistoryManager(db)
+    conversation = manager.get_conversation(conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    manager.delete_conversation(conversation_id)
+    return {"message": "Conversation deleted"}
