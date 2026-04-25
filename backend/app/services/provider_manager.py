@@ -1,10 +1,63 @@
 import uuid
 from typing import Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy.orm import Session
-from langchain_openai import ChatOpenAI
+from openai import AsyncOpenAI
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_anthropic import ChatAnthropic
 from app.models.provider import Provider
+
+
+class OpenAICompatibleChat(BaseChatModel):
+    """OpenAI 兼容的 Chat 模型，确保发送 max_tokens 而非 max_completion_tokens"""
+
+    model: str
+    api_key: str
+    base_url: str
+    max_tokens: int = 4096
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    @property
+    def _llm_type(self):
+        return "openai-compatible"
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        raise NotImplementedError("Use _agenerate instead")
+
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
+        client = AsyncOpenAI(api_key=self.api_key, base_url=self.base_url)
+
+        openai_messages = []
+        for msg in messages:
+            if isinstance(msg, HumanMessage):
+                openai_messages.append({"role": "user", "content": msg.content})
+            elif isinstance(msg, AIMessage):
+                openai_messages.append({"role": "assistant", "content": msg.content})
+            elif isinstance(msg, SystemMessage):
+                openai_messages.append({"role": "system", "content": msg.content})
+            else:
+                openai_messages.append({"role": "user", "content": str(msg)})
+
+        resp = await client.chat.completions.create(
+            model=self.model,
+            messages=openai_messages,
+            max_tokens=self.max_tokens,
+            stop=stop
+        )
+
+        usage = resp.usage
+        message = AIMessage(
+            content=resp.choices[0].message.content,
+            usage_metadata={
+                "input_tokens": usage.prompt_tokens if usage else 0,
+                "output_tokens": usage.completion_tokens if usage else 0,
+                "total_tokens": usage.total_tokens if usage else 0
+            }
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
 
 
 class ProviderConfig(BaseModel):
@@ -63,10 +116,11 @@ class ProviderManager:
             raise ValueError(f"Provider {provider_id} not found")
 
         if provider.sdk_type == "openai":
-            return ChatOpenAI(
+            return OpenAICompatibleChat(
                 model=model,
-                openai_api_key=provider.api_key,
-                base_url=provider.base_url
+                api_key=provider.api_key,
+                base_url=provider.base_url,
+                max_tokens=4096
             )
         elif provider.sdk_type == "anthropic":
             return ChatAnthropic(

@@ -23,6 +23,20 @@ class CompareEngine:
         self.db = db
         self.provider_manager = ProviderManager(db)
 
+    def _extract_content(self, content) -> str:
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            texts = []
+            for block in content:
+                if isinstance(block, dict):
+                    if block.get("type") == "text":
+                        texts.append(block.get("text", ""))
+                elif hasattr(block, "text"):
+                    texts.append(block.text)
+            return "\n".join(texts)
+        return str(content)
+
     async def _call_model(
         self,
         provider_id: str,
@@ -39,7 +53,7 @@ class CompareEngine:
             case_id="",
             provider_id=provider_id,
             model=model,
-            response=response.content,
+            response=self._extract_content(response.content),
             latency_ms=latency_ms,
             token_usage={
                 "input_tokens": response.usage_metadata.get("input_tokens", 0),
