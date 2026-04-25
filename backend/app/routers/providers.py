@@ -7,20 +7,20 @@ router = APIRouter()
 
 
 @router.post("/providers")
-async def create_provider(config: ProviderConfig, db: Session = Depends(get_db)):
+def create_provider(config: ProviderConfig, db: Session = Depends(get_db)):
     manager = ProviderManager(db)
     provider = manager.add_provider(config)
     return provider
 
 
 @router.get("/providers")
-async def list_providers(db: Session = Depends(get_db)):
+def list_providers(db: Session = Depends(get_db)):
     manager = ProviderManager(db)
     return manager.list_providers()
 
 
 @router.get("/providers/{provider_id}")
-async def get_provider(provider_id: str, db: Session = Depends(get_db)):
+def get_provider(provider_id: str, db: Session = Depends(get_db)):
     manager = ProviderManager(db)
     provider = manager.get_provider(provider_id)
     if not provider:
@@ -29,7 +29,7 @@ async def get_provider(provider_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/providers/{provider_id}")
-async def update_provider(
+def update_provider(
     provider_id: str,
     config: ProviderConfig,
     db: Session = Depends(get_db)
@@ -42,7 +42,7 @@ async def update_provider(
 
 
 @router.delete("/providers/{provider_id}")
-async def delete_provider(provider_id: str, db: Session = Depends(get_db)):
+def delete_provider(provider_id: str, db: Session = Depends(get_db)):
     manager = ProviderManager(db)
     provider = manager.get_provider(provider_id)
     if not provider:

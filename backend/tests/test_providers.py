@@ -121,3 +121,51 @@ def test_delete_provider_api(client):
 
     get_response = client.get(f"/api/providers/{provider_id}")
     assert get_response.status_code == 404
+
+
+def test_get_provider_api(client):
+    # Create a provider first
+    create_response = client.post("/api/providers", json={
+        "name": "OpenAI",
+        "sdk_type": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "api_key": "test-key",
+        "models": ["gpt-4"]
+    })
+    provider_id = create_response.json()["id"]
+
+    # Get single provider
+    response = client.get(f"/api/providers/{provider_id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["name"] == "OpenAI"
+
+
+def test_get_provider_not_found_api(client):
+    response = client.get("/api/providers/nonexistent-id")
+    assert response.status_code == 404
+
+
+def test_update_provider_api(client):
+    # Create a provider first
+    create_response = client.post("/api/providers", json={
+        "name": "OpenAI",
+        "sdk_type": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "api_key": "old-key",
+        "models": ["gpt-4"]
+    })
+    provider_id = create_response.json()["id"]
+
+    # Update provider
+    response = client.put(f"/api/providers/{provider_id}", json={
+        "name": "OpenAI Updated",
+        "sdk_type": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "api_key": "new-key",
+        "models": ["gpt-4", "gpt-4-turbo"]
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["name"] == "OpenAI Updated"
+    assert data["api_key"] == "new-key"
