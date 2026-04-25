@@ -11,6 +11,7 @@ export default function Agent() {
   const [providers, setProviders] = useState<Provider[]>([])
   const [selectedProvider, setSelectedProvider] = useState('')
   const [selectedModel, setSelectedModel] = useState('')
+  const [selectedProviders, setSelectedProviders] = useState<[string, string][]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -25,6 +26,16 @@ export default function Agent() {
   }
 
   const selectedProviderData = providers.find(p => p.id === selectedProvider)
+
+  const toggleProvider = (providerId: string, model: string) => {
+    const key = `${providerId}:${model}`
+    const exists = selectedProviders.find(([pid, m]) => `${pid}:${m}` === key)
+    if (exists) {
+      setSelectedProviders(selectedProviders.filter(([pid, m]) => `${pid}:${m}` !== key))
+    } else {
+      setSelectedProviders([...selectedProviders, [providerId, model]])
+    }
+  }
 
   const handleSend = async () => {
     if (!input.trim() || !selectedProvider || !selectedModel) return
@@ -50,6 +61,23 @@ export default function Agent() {
         const title = input.slice(0, 50) + (input.length > 50 ? '...' : '')
         await agentApi.saveConversation(title, finalMessages)
       }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleChainCall = async () => {
+    if (!input.trim() || selectedProviders.length < 2) return
+
+    const userMessage: Message = { role: 'user', content: input }
+    setMessages([...messages, userMessage])
+    setInput('')
+    setLoading(true)
+
+    try {
+      const response = await agentApi.chain(selectedProviders, input)
+      const assistantMessage: Message = { role: 'assistant', content: response.data.response }
+      setMessages(prev => [...prev, assistantMessage])
     } finally {
       setLoading(false)
     }
@@ -96,6 +124,28 @@ export default function Agent() {
                 </select>
               </div>
             )}
+
+            <div className="mt-4 border-t pt-4">
+              <h3 className="font-medium text-sm mb-2">链式调用（多选 Provider）</h3>
+              {providers.map((provider) => (
+                <div key={provider.id} className="mb-2">
+                  <p className="text-xs font-medium text-gray-600">{provider.name}</p>
+                  {provider.models.map((model) => (
+                    <label key={model} className="flex items-center mt-1">
+                      <input
+                        type="checkbox"
+                        checked={selectedProviders.some(
+                          ([pid, m]) => pid === provider.id && m === model
+                        )}
+                        onChange={() => toggleProvider(provider.id, model)}
+                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span className="ml-2 text-xs">{model}</span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -146,6 +196,14 @@ export default function Agent() {
                   className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:bg-gray-400"
                 >
                   发送
+                </button>
+                <button
+                  onClick={handleChainCall}
+                  disabled={loading || selectedProviders.length < 2}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-400"
+                  title="需要至少选择 2 个 Provider/模型"
+                >
+                  链式调用
                 </button>
               </div>
             </div>
