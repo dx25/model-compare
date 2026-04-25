@@ -2,7 +2,7 @@ import pytest
 from app.services.provider_manager import ProviderManager, ProviderConfig
 
 
-def test_add_provider(client, db_session):
+def test_add_provider(db_session):
     manager = ProviderManager(db_session)
     config = ProviderConfig(
         name="OpenAI",
@@ -17,7 +17,7 @@ def test_add_provider(client, db_session):
     assert provider.id is not None
 
 
-def test_list_providers(client, db_session):
+def test_list_providers(db_session):
     manager = ProviderManager(db_session)
     config1 = ProviderConfig(
         name="OpenAI",
@@ -39,7 +39,7 @@ def test_list_providers(client, db_session):
     assert len(providers) == 2
 
 
-def test_remove_provider(client, db_session):
+def test_remove_provider(db_session):
     manager = ProviderManager(db_session)
     config = ProviderConfig(
         name="OpenAI",
@@ -53,7 +53,7 @@ def test_remove_provider(client, db_session):
     assert manager.get_provider(provider.id) is None
 
 
-def test_update_provider(client, db_session):
+def test_update_provider(db_session):
     manager = ProviderManager(db_session)
     config = ProviderConfig(
         name="OpenAI",

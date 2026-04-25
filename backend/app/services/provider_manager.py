@@ -66,7 +66,7 @@ class ProviderManager:
             return ChatOpenAI(
                 model=model,
                 openai_api_key=provider.api_key,
-                openai_api_base=provider.base_url
+                base_url=provider.base_url
             )
         elif provider.sdk_type == "anthropic":
             return ChatAnthropic(
