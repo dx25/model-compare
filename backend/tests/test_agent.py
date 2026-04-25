@@ -65,3 +65,30 @@ async def test_chain_call(db_session, setup_data):
             message="Start"
         )
         assert response == "Final result"
+
+
+def test_chat_api(client, setup_data):
+    with patch("app.services.agent_engine.AgentEngine.chat") as mock_chat:
+        mock_chat.return_value = "Hello!"
+
+        response = client.post("/api/agent/chat", json={
+            "provider_id": setup_data["provider_id"],
+            "model": "gpt-4",
+            "message": "Hi"
+        })
+        assert response.status_code == 200
+        data = response.json()
+        assert data["response"] == "Hello!"
+
+
+def test_chain_api(client, setup_data):
+    with patch("app.services.agent_engine.AgentEngine.chain_call") as mock_chain:
+        mock_chain.return_value = "Final result"
+
+        response = client.post("/api/agent/chain", json={
+            "agents": [[setup_data["provider_id"], "gpt-4"]],
+            "message": "Start"
+        })
+        assert response.status_code == 200
+        data = response.json()
+        assert data["response"] == "Final result"
