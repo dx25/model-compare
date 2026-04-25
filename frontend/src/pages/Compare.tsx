@@ -10,6 +10,7 @@ export default function Compare() {
   const [selectedCase, setSelectedCase] = useState<string | null>(null)
   const [results, setResults] = useState<CompareResult[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     loadData()
@@ -22,22 +23,37 @@ export default function Compare() {
   }, [selectedCase])
 
   const loadData = async () => {
-    const [providersRes, evalSetsRes] = await Promise.all([
-      providerApi.list(),
-      evalSetApi.list()
-    ])
-    setProviders(providersRes.data)
-    setEvalSets(evalSetsRes.data)
+    try {
+      const [providersRes, evalSetsRes] = await Promise.all([
+        providerApi.list(),
+        evalSetApi.list()
+      ])
+      setProviders(providersRes.data)
+      setEvalSets(evalSetsRes.data)
+      setError(null)
+    } catch (err) {
+      setError('加载数据失败')
+    }
   }
 
   const loadCases = async (evalSetId: string) => {
-    const response = await evalSetApi.listCases(evalSetId)
-    setCases(response.data)
+    try {
+      const response = await evalSetApi.listCases(evalSetId)
+      setCases(response.data)
+      setError(null)
+    } catch (err) {
+      setError('加载评测用例失败')
+    }
   }
 
   const loadResults = async (caseId: string) => {
-    const response = await compareApi.getResults(caseId)
-    setResults(response.data)
+    try {
+      const response = await compareApi.getResults(caseId)
+      setResults(response.data)
+      setError(null)
+    } catch (err) {
+      setError('加载对比结果失败')
+    }
   }
 
   const toggleProvider = (providerId: string, model: string) => {
@@ -56,6 +72,9 @@ export default function Compare() {
     try {
       const response = await compareApi.run(selectedCase, selectedProviders)
       setResults(response.data)
+      setError(null)
+    } catch (err) {
+      setError('执行对比失败')
     } finally {
       setLoading(false)
     }
@@ -64,6 +83,12 @@ export default function Compare() {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">模型对比</h1>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-4 gap-6">
         <div className="col-span-1">

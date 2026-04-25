@@ -1,11 +1,6 @@
 import { useState, useEffect } from 'react'
 import { agentApi } from '../services/api'
-
-interface Conversation {
-  id: string
-  title: string
-  messages: any[]
-}
+import { Conversation, Message } from '../types'
 
 export default function History() {
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -83,7 +78,7 @@ export default function History() {
                 <h2 className="font-medium">{selected.title || '未命名对话'}</h2>
               </div>
               <div className="p-4 max-h-[600px] overflow-y-auto">
-                {selected.messages.map((msg: any, index: number) => (
+                {selected.messages.map((msg: Message, index: number) => (
                   <div
                     key={index}
                     className={`mb-4 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}

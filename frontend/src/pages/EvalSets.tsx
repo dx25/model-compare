@@ -6,6 +6,7 @@ export default function EvalSets() {
   const [evalSets, setEvalSets] = useState<EvalSet[]>([])
   const [selectedSet, setSelectedSet] = useState<string | null>(null)
   const [cases, setCases] = useState<EvalCase[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState({ name: '', category: '', description: '' })
   const [caseForm, setCaseForm] = useState({ prompt: '', expected_output: '', tags: '' })
 
@@ -20,53 +21,89 @@ export default function EvalSets() {
   }, [selectedSet])
 
   const loadEvalSets = async () => {
-    const response = await evalSetApi.list()
-    setEvalSets(response.data)
+    try {
+      const response = await evalSetApi.list()
+      setEvalSets(response.data)
+      setError(null)
+    } catch (err) {
+      setError('加载评测集列表失败')
+    }
   }
 
   const loadCases = async (evalSetId: string) => {
-    const response = await evalSetApi.listCases(evalSetId)
-    setCases(response.data)
+    try {
+      const response = await evalSetApi.listCases(evalSetId)
+      setCases(response.data)
+      setError(null)
+    } catch (err) {
+      setError('加载评测用例失败')
+    }
   }
 
   const handleCreateSet = async (e: React.FormEvent) => {
     e.preventDefault()
-    await evalSetApi.create(form)
-    setForm({ name: '', category: '', description: '' })
-    loadEvalSets()
+    try {
+      await evalSetApi.create(form)
+      setForm({ name: '', category: '', description: '' })
+      setError(null)
+      loadEvalSets()
+    } catch (err) {
+      setError('创建评测集失败')
+    }
   }
 
   const handleCreateCase = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedSet) return
-    await evalSetApi.createCase(selectedSet, {
-      prompt: caseForm.prompt,
-      expected_output: caseForm.expected_output || null,
-      tags: caseForm.tags.split(',').map(t => t.trim()).filter(Boolean)
-    })
-    setCaseForm({ prompt: '', expected_output: '', tags: '' })
-    loadCases(selectedSet)
+    try {
+      await evalSetApi.createCase(selectedSet, {
+        prompt: caseForm.prompt,
+        expected_output: caseForm.expected_output || null,
+        tags: caseForm.tags.split(',').map(t => t.trim()).filter(Boolean)
+      })
+      setCaseForm({ prompt: '', expected_output: '', tags: '' })
+      setError(null)
+      loadCases(selectedSet)
+    } catch (err) {
+      setError('添加评测用例失败')
+    }
   }
 
   const handleDeleteSet = async (id: string) => {
-    await evalSetApi.delete(id)
-    if (selectedSet === id) {
-      setSelectedSet(null)
-      setCases([])
+    try {
+      await evalSetApi.delete(id)
+      if (selectedSet === id) {
+        setSelectedSet(null)
+        setCases([])
+      }
+      setError(null)
+      loadEvalSets()
+    } catch (err) {
+      setError('删除评测集失败')
     }
-    loadEvalSets()
   }
 
   const handleDeleteCase = async (caseId: string) => {
-    await evalSetApi.deleteCase(caseId)
-    if (selectedSet) {
-      loadCases(selectedSet)
+    try {
+      await evalSetApi.deleteCase(caseId)
+      setError(null)
+      if (selectedSet) {
+        loadCases(selectedSet)
+      }
+    } catch (err) {
+      setError('删除评测用例失败')
     }
   }
 
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">评测集管理</h1>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+          {error}
+        </div>
+      )}
 
       <form onSubmit={handleCreateSet} className="bg-white p-6 rounded-lg shadow mb-6">
         <h2 className="text-lg font-medium mb-4">创建评测集</h2>

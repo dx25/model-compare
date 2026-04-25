@@ -1,11 +1,6 @@
 import { useState, useEffect } from 'react'
 import { providerApi, agentApi } from '../services/api'
-import { Provider } from '../types'
-
-interface Message {
-  role: 'user' | 'assistant'
-  content: string
-}
+import { Provider, Message } from '../types'
 
 export default function Agent() {
   const [providers, setProviders] = useState<Provider[]>([])
@@ -15,14 +10,20 @@ export default function Agent() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     loadProviders()
   }, [])
 
   const loadProviders = async () => {
-    const response = await providerApi.list()
-    setProviders(response.data)
+    try {
+      const response = await providerApi.list()
+      setProviders(response.data)
+      setError(null)
+    } catch (err) {
+      setError('加载 Provider 列表失败')
+    }
   }
 
   const selectedProviderData = providers.find(p => p.id === selectedProvider)
@@ -56,11 +57,15 @@ export default function Agent() {
       const assistantMessage: Message = { role: 'assistant', content: response.data.response }
       const finalMessages = [...newMessages, assistantMessage]
       setMessages(finalMessages)
+      setError(null)
 
       if (finalMessages.length === 2) {
         const title = input.slice(0, 50) + (input.length > 50 ? '...' : '')
         await agentApi.saveConversation(title, finalMessages)
       }
+    } catch (err) {
+      setMessages(messages)
+      setError('发送消息失败')
     } finally {
       setLoading(false)
     }
@@ -70,14 +75,19 @@ export default function Agent() {
     if (!input.trim() || selectedProviders.length < 2) return
 
     const userMessage: Message = { role: 'user', content: input }
-    setMessages([...messages, userMessage])
+    const newMessages = [...messages, userMessage]
+    setMessages(newMessages)
     setInput('')
     setLoading(true)
 
     try {
       const response = await agentApi.chain(selectedProviders, input)
       const assistantMessage: Message = { role: 'assistant', content: response.data.response }
-      setMessages(prev => [...prev, assistantMessage])
+      setMessages([...newMessages, assistantMessage])
+      setError(null)
+    } catch (err) {
+      setMessages(messages)
+      setError('链式调用失败')
     } finally {
       setLoading(false)
     }
@@ -86,6 +96,12 @@ export default function Agent() {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">Agent 对话</h1>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-4 gap-6">
         <div className="col-span-1">

@@ -4,6 +4,7 @@ import { Provider } from '../types'
 
 export default function Config() {
   const [providers, setProviders] = useState<Provider[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState({
     name: '',
     sdk_type: 'openai' as 'openai' | 'anthropic',
@@ -18,20 +19,35 @@ export default function Config() {
   }, [])
 
   const loadProviders = async () => {
-    const response = await providerApi.list()
-    setProviders(response.data)
+    try {
+      const response = await providerApi.list()
+      setProviders(response.data)
+      setError(null)
+    } catch (err) {
+      setError('加载 Provider 列表失败')
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await providerApi.create(form)
-    setForm({ name: '', sdk_type: 'openai', base_url: '', api_key: '', models: [] })
-    loadProviders()
+    try {
+      await providerApi.create(form)
+      setForm({ name: '', sdk_type: 'openai', base_url: '', api_key: '', models: [] })
+      setError(null)
+      loadProviders()
+    } catch (err) {
+      setError('创建 Provider 失败')
+    }
   }
 
   const handleDelete = async (id: string) => {
-    await providerApi.delete(id)
-    loadProviders()
+    try {
+      await providerApi.delete(id)
+      setError(null)
+      loadProviders()
+    } catch (err) {
+      setError('删除 Provider 失败')
+    }
   }
 
   const addModel = () => {
@@ -44,6 +60,12 @@ export default function Config() {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">Provider 配置</h1>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+          {error}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow mb-6">
         <div className="grid grid-cols-2 gap-4">
