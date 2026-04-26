@@ -1,5 +1,6 @@
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.tools import BaseTool
 from app.tools import (
     CodeExecutionTool,
     WebSearchTool,
@@ -7,20 +8,28 @@ from app.tools import (
     DatabaseQueryTool
 )
 from app.services.provider_manager import ProviderManager
+from app.services.mcp_manager import MCPClientManager
 
 
 class AgentEngine:
-    def __init__(self, provider_manager: ProviderManager):
+    def __init__(self, provider_manager: ProviderManager, mcp_manager: MCPClientManager | None = None):
         self.provider_manager = provider_manager
+        self.mcp_manager = mcp_manager
         self.tools = self._init_tools()
 
-    def _init_tools(self):
-        return [
+    def _init_tools(self) -> list[BaseTool]:
+        """初始化工具列表：内置工具 + MCP 工具"""
+        tools: list[BaseTool] = [
             CodeExecutionTool(),
             WebSearchTool(),
             FileOperationTool(),
             DatabaseQueryTool()
         ]
+        if self.mcp_manager:
+            mcp_tools = self.mcp_manager.get_all_tools()
+            if mcp_tools:
+                tools.extend(mcp_tools)
+        return tools
 
     def _create_agent(self, provider_id: str, model: str):
         llm = self.provider_manager.get_llm(provider_id, model)
