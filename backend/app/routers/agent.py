@@ -22,8 +22,9 @@ class ChainRequest(BaseModel):
 
 @router.post("/agent/chat")
 async def chat(request: ChatRequest, db: Session = Depends(get_db)):
+    from app.main import mcp_manager
     provider_manager = ProviderManager(db)
-    engine = AgentEngine(provider_manager)
+    engine = AgentEngine(provider_manager, mcp_manager=mcp_manager)
 
     try:
         response = await engine.chat(
@@ -39,8 +40,9 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
 
 @router.post("/agent/chain")
 async def chain_call(request: ChainRequest, db: Session = Depends(get_db)):
+    from app.main import mcp_manager
     provider_manager = ProviderManager(db)
-    engine = AgentEngine(provider_manager)
+    engine = AgentEngine(provider_manager, mcp_manager=mcp_manager)
 
     try:
         response = await engine.chain_call(
